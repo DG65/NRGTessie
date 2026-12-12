@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Modul. Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/).
 
+## [2.41.0] - 2026-12-12
+### Hinzugefuegt
+- `TESSIE_GetDrives($id, $From, $To)`: rein lesende Fahrtenliste (Vertrag `drives` 1.0) für Fahrtenbuch-Module: Beginn, Ende, Start- und Zieladresse, Strecke in km. Keine Koordinaten. Der Zugangsschlüssel bleibt im Modul.
+- `TESSIE_GetDriveOdometer($id, $From, $To, $DistanceKm)`: Kilometerstand zu Beginn und Ende einer Fahrt aus Tessies Fahrweg. Die Einheit ist bei Tessie nicht dokumentiert und wird an der Fahrtstrecke erkannt; nicht erkennbar = kein Wert.
+- Prüfstand `tests/drives_test.php` (lokaler Testserver). Noch nicht an echten Fahrten geprüft, deshalb zuerst nur Beta.
+- Neu-Banner: keine Änderung (keine sichtbare Änderung in der Bedienung, bewusst geprüft).
+
 ## [2.40.1] - 2026-11-15
 ### Behoben
 - `TESSIE_GetVehicleData`: steht das Fahrzeug zu Hause (`atHome` true), ist `headingHome` jetzt immer `false` und `expectedHomeArrivalSocPercent` `null`. Live-Fund bei Dietmars Fahrzeug #41537: zu Hause (0 km), aber noch ein altes Navigationsziel "Zuhause" gespeichert - das ergab `headingHome: true` mit Ankunfts-SoC 55 % und hätte beim Konsumenten (EMS) eine Heimkehr-Reserve für ein Auto ausgelöst, das schon da steht. Anregung EMS: das Feld soll für jeden Konsumenten dasselbe bedeuten. `TESSIE_GetVehicleState` (Vertrag 1.6, eingefroren) bleibt unverändert; der Vertrag `vehicle` bleibt 1.0 (nur sauberere Befüllung).

@@ -3,7 +3,7 @@
 [Deutsche Fassung: README.md](README.md)
 
 ![Symcon](https://img.shields.io/badge/Symcon-PHPModul-blue)
-![Module version](https://img.shields.io/badge/Module_Version-2.40.1-blue)
+![Module version](https://img.shields.io/badge/Module_Version-2.41.0-blue)
 ![Symcon version](https://img.shields.io/badge/Symcon_Version-9.0%2B-blue)
 ![License](https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-lightgrey)
 [![Check Style](https://github.com/DG65/NRGTessie/actions/workflows/check-style.yml/badge.svg)](https://github.com/DG65/NRGTessie/actions/workflows/check-style.yml)
@@ -153,6 +153,13 @@ Since 2.40.0 there is also `TESSIE_GetVehicleData($id): string` (JSON). It is th
 - **Units:** % / W / kWh / A / km / minutes / Unix seconds (UTC). No coordinates are exposed (only `atHome`, `distanceToHomeKm`, `headingHome`).
 - **Version rule:** new optional fields raise the minor version, changes to required fields or units raise the major version. Consumers accept any minor version of major 1.
 - Only instances of type `TessieVehicle` provide the contract (not the configurator). Read-only, changes nothing about the module's behavior.
+
+### Drive list for logbook modules (since 2.41.0, test version)
+
+- `TESSIE_GetDrives($id, $From, $To)` returns the drives in the period (Unix seconds) as JSON (contract `drives` 1.0): `id`, `startedAt`, `endedAt`, `startAddress`, `endAddress`, `distanceKm`, `sourceTag`. `ok` is `false` if access token or VIN are missing or Tessie does not answer. Addresses are personal data.
+- `TESSIE_GetDriveOdometer($id, $From, $To, $DistanceKm)` returns `ok`, `startKm`, `endKm`. Tessie does not state the unit of the drive path; the module derives it from the drive distance. If that is not possible there is no value instead of a guess.
+
+Both functions only read and do not wake the vehicle.
 
 ## Changelog
 

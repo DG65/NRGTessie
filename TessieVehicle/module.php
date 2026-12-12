@@ -163,6 +163,8 @@ class TessieVehicle extends IPSModule
         $this->RegisterPropertyString('ApiToken', '');
         $this->RegisterPropertyString('VIN', '');
         $this->RegisterPropertyString('ApiBase', 'https://api.tessie.com');
+        // Einheit des Kilometerstands aus Tessies Fahrweg ('km'/'mi', siehe GetDriveOdometer)
+        $this->RegisterAttributeString('PathOdometerUnit', '');
         // Kompatibilität: wird vom TessieConfigurator verwendet
         $this->RegisterPropertyString('InstanceInterface', '[]');
 
@@ -3721,6 +3723,91 @@ class TessieVehicle extends IPSModule
                 }
             }
         }
+    }
+
+    /**
+     * Fahrtenliste für Fahrtenbuch-Module (Vertrag drives 1.0, rein lesend).
+     * $From/$To sind Unix-Sekunden. Strecke in km, Zeiten in Unix-Sekunden.
+     */
+    public function GetDrives(int $From, int $To): string
+    {
+        $vin = trim((string)$this->ReadPropertyString('VIN'));
+        $out = [
+            'contractType' => 'drives', 'contractVersion' => '1.0', 'instanceID' => $this->InstanceID,
+            'provider' => 'TESSIE', 'vin' => $vin, 'ok' => false, 'error' => null, 'drives' => []
+        ];
+        $token = $this->getApiToken();
+        if ($token === '' || $vin === '') {
+            $out['error'] = $this->t('Access token or VIN is missing.');
+            return json_encode($out);
+        }
+        $query = http_build_query(['from' => $From, 'to' => $To, 'distance_format' => 'km', 'format' => 'json']);
+        $resp = $this->apiRequest($token, 'GET', '/' . rawurlencode($vin) . '/drives?' . $query, null);
+        if (!isset($resp['results']) || !is_array($resp['results'])) {
+            $out['error'] = $this->t('No response from Tessie.');
+            return json_encode($out);
+        }
+        foreach ($resp['results'] as $d) {
+            if (!isset($d['id'], $d['started_at'], $d['ended_at'])) {
+                continue;
+            }
+            $num = static fn(string $k) => isset($d[$k]) && is_numeric($d[$k]) ? (float)$d[$k] : null;
+            $out['drives'][] = [
+                'id'           => (string)$d['id'],
+                'startedAt'    => (int)$d['started_at'],
+                'endedAt'      => (int)$d['ended_at'],
+                'startAddress' => (string)($d['starting_location'] ?? ''),
+                'endAddress'   => (string)($d['ending_location'] ?? ''),
+                'distanceKm'   => $num('odometer_distance'),
+                'sourceTag'    => (string)($d['tag'] ?? '')
+            ];
+        }
+        $out['ok'] = true;
+        return json_encode($out);
+    }
+
+    /**
+     * Kilometerstand zu Beginn und Ende einer Fahrt aus Tessies Fahrweg (rein lesend).
+     * Die Einheit des Fahrwegs ist nicht dokumentiert: sie wird an der Fahrtstrecke
+     * erkannt und gemerkt. Nicht erkennbar -> null statt Schätzwert.
+     */
+    public function GetDriveOdometer(int $From, int $To, float $DistanceKm): string
+    {
+        $out = ['ok' => false, 'startKm' => null, 'endKm' => null];
+        $vin = trim((string)$this->ReadPropertyString('VIN'));
+        $token = $this->getApiToken();
+        if ($token === '' || $vin === '') {
+            return json_encode($out);
+        }
+        $query = http_build_query(['from' => $From, 'to' => $To, 'details' => 'true', 'simplify' => 'false']);
+        $resp = $this->apiRequest($token, 'GET', '/' . rawurlencode($vin) . '/path?' . $query, null);
+        $values = [];
+        foreach ((array)($resp['results'] ?? []) as $p) {
+            if (is_array($p) && isset($p['odometer']) && is_numeric($p['odometer']) && (float)$p['odometer'] > 0) {
+                $values[] = (float)$p['odometer'];
+            }
+        }
+        if (count($values) < 2) {
+            return json_encode($out);
+        }
+        $start = min($values);
+        $end = max($values);
+        $unit = $this->ReadAttributeString('PathOdometerUnit');
+        // Unter 3 km ist das Verhältnis zu ungenau, um die Einheit daran zu erkennen.
+        if ($DistanceKm >= 3.0) {
+            $ratio = ($end - $start) / $DistanceKm;
+            if ($ratio > 0.9 && $ratio < 1.1) {
+                $unit = 'km';
+            } elseif ($ratio * 1.609344 > 0.9 && $ratio * 1.609344 < 1.1) {
+                $unit = 'mi';
+            }
+            $this->WriteAttributeString('PathOdometerUnit', $unit);
+        }
+        if ($unit === '') {
+            return json_encode($out);
+        }
+        $factor = $unit === 'mi' ? 1.609344 : 1.0;
+        return json_encode(['ok' => true, 'startKm' => round($start * $factor, 1), 'endKm' => round($end * $factor, 1)]);
     }
 
     private function apiRequest(string $token, string $method, string $path, $body): array

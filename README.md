@@ -3,7 +3,7 @@
 [English version: README.en.md](README.en.md)
 
 ![Symcon](https://img.shields.io/badge/Symcon-PHPModul-blue)
-![Modul Version](https://img.shields.io/badge/Modul_Version-2.40.1-blue)
+![Modul Version](https://img.shields.io/badge/Modul_Version-2.41.0-blue)
 ![Symcon Version](https://img.shields.io/badge/Symcon_Version-9.0%2B-blue)
 ![License](https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-lightgrey)
 [![Check Style](https://github.com/DG65/NRGTessie/actions/workflows/check-style.yml/badge.svg)](https://github.com/DG65/NRGTessie/actions/workflows/check-style.yml)
@@ -149,6 +149,13 @@ Ab 2.40.0 gibt es zusätzlich `TESSIE_GetVehicleData($id): string` (JSON). Das i
 - **Einheiten:** % / W / kWh / A / km / Minuten / Unix-Sekunden (UTC). Es werden keine Koordinaten ausgegeben (nur `atHome`, `distanceToHomeKm`, `headingHome`).
 - **Versionsregel:** neue optionale Felder erhöhen die Minor-Version, Änderungen an Pflichtfeldern oder Einheiten die Major-Version. Konsumenten akzeptieren jede Minor-Version von Major 1.
 - Nur Instanzen vom Typ `TessieVehicle` liefern den Vertrag (der Konfigurator nicht). Rein lesend, ändert nichts am Modulverhalten.
+
+### Fahrtenliste für Fahrtenbuch-Module (ab 2.41.0, Testfassung)
+
+- `TESSIE_GetDrives($id, $From, $To)` liefert als JSON (Vertrag `drives` 1.0) die Fahrten im Zeitraum (Unix-Sekunden): `id`, `startedAt`, `endedAt`, `startAddress`, `endAddress`, `distanceKm`, `sourceTag`. `ok` ist `false`, wenn Zugangsschlüssel oder VIN fehlen oder Tessie nicht antwortet. Die Adressen sind persönliche Daten.
+- `TESSIE_GetDriveOdometer($id, $From, $To, $DistanceKm)` liefert `ok`, `startKm`, `endKm`. Tessie nennt die Einheit des Fahrwegs nicht; das Modul erkennt sie an der Fahrtstrecke. Ist sie nicht erkennbar, gibt es keinen Wert statt einer Schätzung.
+
+Beide Funktionen lesen nur und wecken das Fahrzeug nicht.
 
 ## Changelog
 

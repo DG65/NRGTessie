@@ -318,6 +318,7 @@
       "All variable names were already up to date.": "Alle Variablennamen waren bereits aktuell.",
       "Tessie API: repeatedly no valid response to the status query (access token invalid or API unreachable).": "Tessie API: wiederholt keine gültige Antwort bei der Statusabfrage (Zugangsschlüssel ungültig oder API nicht erreichbar).",
       "Tessie: no telemetry received for over %d minutes.": "Tessie: seit über %d Minuten keine Telemetrie empfangen.",
+      "No response from Tessie.": "Keine Antwort von Tessie.",
       "Access token or VIN is missing.": "Zugangsschlüssel oder VIN fehlt.",
       "Unknown action: %s": "Unbekannte Aktion: %s",
       "✅ The vehicle is already awake.": "✅ Fahrzeug ist bereits wach.",
